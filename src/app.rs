@@ -31,7 +31,7 @@ impl eframe::App for App {
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
         if self.textures.is_empty() {
             let p = &self.desktop.pixels;
-            let limit = ctx.input(|i| i.max_texture_side).clamp(1, 2048) as u32;
+            let limit = ctx.input(|i| i.raw.max_texture_side.unwrap_or(2048)).clamp(1, 2048) as u32;
             for y in (0..p.height()).step_by(limit as usize) {
                 for x in (0..p.width()).step_by(limit as usize) {
                     let w = limit.min(p.width()-x);
@@ -57,7 +57,7 @@ impl eframe::App for App {
                 self.start = ctx.input(|i| i.pointer.press_origin());
                 self.end = response.interact_pointer_pos();
             }
-            if response.dragged() || response.drag_stopped() {self.end = response.interact_pointer_pos().or(self.end).map(|p| p.clamp(area.min,area.max));}
+            if response.dragged() || response.drag_stopped() {self.end = response.interact_pointer_pos().or(self.end).map(|p| Pos2::new(p.x.clamp(area.min.x,area.max.x),p.y.clamp(area.min.y,area.max.y)));}
             overlay::paint(painter, area, self.start.zip(self.end), self.bounds(area));
             let mut save=ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL,egui::Key::S));
             let mut copy=ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL,egui::Key::C));
