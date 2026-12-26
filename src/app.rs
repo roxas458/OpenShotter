@@ -44,8 +44,18 @@ impl eframe::App for App {
                 for x in (0..p.width()).step_by(limit as usize) {
                     let w = limit.min(p.width()-x);
                     let h = limit.min(p.height()-y);
-                    let tile = image::imageops::crop_imm(p,x,y,w,h).to_image();
-                    let tex = ctx.load_texture(format!("desktop-{x}-{y}"),egui::ColorImage::from_rgba_unmultiplied([w as usize,h as usize],tile.as_raw()),egui::TextureOptions::LINEAR);
+                    // Build egui's pixel buffer directly. Avoid an intermediate
+                    // cropped RgbaImage plus a second full tile copy.
+                    let mut pixels = Vec::with_capacity((w as usize) * (h as usize));
+                    for row in y..y+h {
+                        let start = ((row as usize) * (p.width() as usize) + x as usize) * 4;
+                        let end = start + (w as usize) * 4;
+                        for rgba in p.as_raw()[start..end].chunks_exact(4) {
+                            pixels.push(Color32::from_rgba_unmultiplied(rgba[0],rgba[1],rgba[2],rgba[3]));
+                        }
+                    }
+                    let image = egui::ColorImage { size: [w as usize,h as usize], pixels };
+                    let tex = ctx.load_texture(format!("desktop-{x}-{y}"),image,egui::TextureOptions::LINEAR);
                     self.textures.push((tex,[x,y,w,h]));
                 }
             }
