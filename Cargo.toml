@@ -1,0 +1,12 @@
+[package]
+name = "openshotter"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+eframe = "0.31"
+image = "0.25"
+screenshots = "0.8"
+arboard = "3"
+rfd = "0.15"
