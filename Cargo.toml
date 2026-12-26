@@ -1,6 +1,6 @@
 [package]
 name = "openshotter"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 
@@ -13,3 +13,6 @@ rfd = "0.15"
 
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
+
+tray-icon = "0.19"
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
