@@ -6,29 +6,40 @@ pub struct Desktop {
     pub y: i32,
 }
 
+const MAX_DESKTOP_PIXELS: u64 = 100_000_000;
+
 pub fn capture() -> Result<Desktop, Box<dyn std::error::Error>> {
     let screens = screenshots::Screen::all()?;
     let x = screens.iter().map(|s| s.display_info.x).min().ok_or("No displays")?;
     let y = screens.iter().map(|s| s.display_info.y).min().ok_or("No displays")?;
-    let mut frames = Vec::new();
-    let (mut w, mut h) = (0u32, 0u32);
-    let mut total = 0u64;
-    for s in screens {
-        let dx = u32::try_from(i64::from(s.display_info.x) - i64::from(x))?;
-        let dy = u32::try_from(i64::from(s.display_info.y) - i64::from(y))?;
-        let img = s.capture()?;
-        w = w.max(dx.checked_add(img.width()).ok_or("Width overflow")?);
-        h = h.max(dy.checked_add(img.height()).ok_or("Height overflow")?);
-        total = total.checked_add(u64::from(img.width()) * u64::from(img.height())).ok_or("Capture overflow")?;
-        if total > 100_000_000 || u64::from(w)*u64::from(h) > 100_000_000 {
-            return Err("Desktop too large".into());
+
+    // Calculate the virtual desktop bounds from display metadata before
+    // capturing pixels, so frames do not all remain resident at once.
+    let mut w = 0u32;
+    let mut h = 0u32;
+    for screen in &screens {
+        let dx = u32::try_from(i64::from(screen.display_info.x) - i64::from(x))?;
+        let dy = u32::try_from(i64::from(screen.display_info.y) - i64::from(y))?;
+        w = w.max(dx.checked_add(screen.display_info.width).ok_or("Width overflow")?);
+        h = h.max(dy.checked_add(screen.display_info.height).ok_or("Height overflow")?);
+    }
+    let pixels = u64::from(w).checked_mul(u64::from(h)).ok_or("Desktop size overflow")?;
+    if w == 0 || h == 0 || pixels > MAX_DESKTOP_PIXELS {
+        return Err("Desktop too large or invalid".into());
+    }
+
+    let mut desktop = RgbaImage::from_pixel(w, h, image::Rgba([0, 0, 0, 255]));
+    for screen in screens {
+        let dx = u32::try_from(i64::from(screen.display_info.x) - i64::from(x))?;
+        let dy = u32::try_from(i64::from(screen.display_info.y) - i64::from(y))?;
+        let captured = screen.capture()?;
+        let frame = RgbaImage::from_raw(captured.width(), captured.height(), captured.into_raw())
+            .ok_or("Invalid captured frame")?;
+        if dx.checked_add(frame.width()).filter(|right| *right <= w).is_none()
+            || dy.checked_add(frame.height()).filter(|bottom| *bottom <= h).is_none() {
+            return Err("Captured monitor dimensions differ from display metadata".into());
         }
-        frames.push((dx, dy, img));
+        desktop.copy_from(&frame, dx, dy)?;
     }
-    let mut pixels = RgbaImage::from_pixel(w,h,image::Rgba([0,0,0,255]));
-    for (dx,dy,img) in frames {
-        let frame = RgbaImage::from_raw(img.width(),img.height(),img.into_raw()).ok_or("Invalid capture")?;
-        pixels.copy_from(&frame,dx,dy)?;
-    }
-    Ok(Desktop { pixels,x,y })
+    Ok(Desktop { pixels: desktop, x, y })
 }
