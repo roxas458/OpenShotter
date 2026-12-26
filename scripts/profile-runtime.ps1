@@ -1,5 +1,5 @@
 param(
-    [int]$Seconds = 60,
+    [int]$Seconds = 300,
     [string]$ProcessName = "openshotter"
 )
 $ErrorActionPreference = "Stop"
@@ -25,7 +25,7 @@ $cpuPercent = 100.0 * $cpuSeconds / $wall.Elapsed.TotalSeconds / $cores
 [pscustomobject]@{
     Process = $p.ProcessName
     DurationSeconds = [Math]::Round($wall.Elapsed.TotalSeconds, 1)
-    AverageCpuPercent = [Math]::Round($cpuPercent, 3)
+    AverageCpuPercentOfOneCore = [Math]::Round($cpuPercent, 3)
     WorkingSetStartMB = [Math]::Round(($peak / 1MB), 1)
     WorkingSetMinMB = [Math]::Round(($min / 1MB), 1)
     WorkingSetMaxMB = [Math]::Round(($max / 1MB), 1)
