@@ -6,14 +6,13 @@ pub struct App {
     textures: Vec<(egui::TextureHandle, [u32; 4])>,
     start: Option<Pos2>,
     end: Option<Pos2>,
-    clipboard: clipboard::Clipboard,
     status: String,
     positioned: bool,
     saving: Option<std::sync::mpsc::Receiver<Result<std::path::PathBuf, String>>>,
 }
 impl App {
     pub fn new(desktop: capture::Desktop) -> Self {
-        Self { desktop, textures: Vec::new(), start: None, end: None, clipboard: clipboard::Clipboard::default(), status: "Drag to select".into(), positioned: false, saving: None }
+        Self { desktop, textures: Vec::new(), start: None, end: None, status: "Drag to select".into(), positioned: false, saving: None }
     }
     fn bounds(&self, area: Rect) -> Option<selection::PixelRect> {
         selection::pixels(self.start?, self.end?, area, self.desktop.pixels.width(), self.desktop.pixels.height())
@@ -27,7 +26,7 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         if let Some(rx) = &self.saving {
             match rx.try_recv() {
-                Ok(Ok(path)) => { self.status = format!("Saved: {}", path.display()); self.saving = None; }
+                Ok(Ok(path)) => { self.status = if path.as_os_str().is_empty() { "Copied".into() } else { format!("Saved: {}", path.display()) }; self.saving = None; }
                 Ok(Err(e)) => { self.status = e; self.saving = None; }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.status = "Save worker stopped".into(); self.saving = None; }
                 Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(250)),
@@ -81,21 +80,19 @@ impl eframe::App for App {
             });
             if (save || copy) && self.saving.is_none() {
                 if let Some(img)=self.crop(area) {
-                    if save {
-                        let (tx, rx) = std::sync::mpsc::channel();
-                        self.saving = Some(rx);
-                        self.status = "Saving...".into();
-                        let repaint = ctx.clone();
-                        std::thread::spawn(move || {
-                            let _ = tx.send(export::save_png(&img).map_err(|e| e.to_string()));
-                            repaint.request_repaint();
-                        });
-                    } else {
-                        self.status = match self.clipboard.copy(img) {
-                            Ok(()) => "Copied".into(),
-                            Err(e) => e.to_string(),
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    self.saving = Some(rx);
+                    self.status = if save { "Saving...".into() } else { "Copying...".into() };
+                    let repaint = ctx.clone();
+                    std::thread::spawn(move || {
+                        let result = if save {
+                            export::save_png(&img).map(|path| path).map_err(|e| e.to_string())
+                        } else {
+                            clipboard::copy_image(img).map(|()| std::path::PathBuf::new()).map_err(|e| e.to_string())
                         };
-                    }
+                        let _ = tx.send(result);
+                        repaint.request_repaint();
+                    });
                 } else {self.status="Select an area first".into();}
             }
         });
