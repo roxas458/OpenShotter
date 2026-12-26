@@ -5,14 +5,28 @@
 **A lightweight, open-source screenshot utility for Windows, written in Rust.**
 
 [![Windows build](https://github.com/roxas458/OpenShotter/actions/workflows/windows.yml/badge.svg)](https://github.com/roxas458/OpenShotter/actions/workflows/windows.yml)
-![Version](https://img.shields.io/badge/version-0.1.3-blue)
+[![Release](https://img.shields.io/github/v/release/roxas458/OpenShotter?include_prereleases)](https://github.com/roxas458/OpenShotter/releases)
+[![Downloads](https://img.shields.io/github/downloads/roxas458/OpenShotter/total)](https://github.com/roxas458/OpenShotter/releases)
 ![Rust](https://img.shields.io/badge/language-Rust-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-[Releases](https://github.com/roxas458/OpenShotter/releases) · [Report an issue](https://github.com/roxas458/OpenShotter/issues)
+[**Download OpenShotter 0.1.3**](https://github.com/roxas458/OpenShotter/releases/tag/v0.1.3) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/roxas458/OpenShotter/issues)
 
 </div>
+
+## Download
+
+**Version 0.1.3 — Windows 10/11 (64-bit)**
+
+| Download | Description |
+| --- | --- |
+| [**Windows Installer (.exe)**](https://github.com/roxas458/OpenShotter/releases/download/v0.1.3/OpenShotter-Setup-0.1.3-Windows-x64.exe) | Standard installation with shortcuts, optional startup and uninstaller. |
+| [**Portable Edition (.zip)**](https://github.com/roxas458/OpenShotter/releases/download/v0.1.3/OpenShotter-Portable-0.1.3-Windows-x64.zip) | Extract and run `openshotter.exe`. No installation required. |
+
+[All releases](https://github.com/roxas458/OpenShotter/releases) · [Release notes](CHANGELOG.md)
+
+The installer requires administrator permission. Startup is optional and disabled by default. Windows may display a SmartScreen warning for unsigned executables.
 
 ## About
 
@@ -27,17 +41,6 @@ OpenShotter is a free, open-source screenshot utility for Windows. Capture a reg
 - Configurable screenshot destination
 - Optional Windows startup through the installer
 - Lightweight native Windows executable written in Rust
-
-## Download
-
-Open [GitHub Releases](https://github.com/roxas458/OpenShotter/releases) and download one of the Windows x64 packages:
-
-| Package | Description |
-| --- | --- |
-| **OpenShotter-Setup** | Installer for Program Files, Start Menu shortcuts, optional desktop shortcut, uninstaller and optional startup task |
-| **OpenShotter-Portable** | ZIP package; extract it and run `openshotter.exe` without installation |
-
-The installer asks for administrator permission to install under Program Files. Startup is opt-in and disabled by default.
 
 ## Usage
 
@@ -76,6 +79,10 @@ iscc installer\OpenShotter.iss
 ```
 
 See [BUILD.md](BUILD.md) for runtime validation and profiling instructions.
+
+## Performance
+
+OpenShotter uses a lightweight tray runtime, sequential monitor capture and background PNG encoding. Capture resources are isolated in a separate process. See [BUILD.md](BUILD.md) for profiling instructions; measured performance depends on hardware and monitor configuration.
 
 ## Architecture
 
