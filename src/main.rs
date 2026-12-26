@@ -6,11 +6,18 @@ mod platform;
 mod overlay;
 mod clipboard;
 mod export;
+#[cfg(windows)]
+mod tray;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
     if !platform::init_dpi() {
         platform::show_error("Per-monitor DPI awareness could not be enabled. Screen coordinates may be inaccurate.");
+    }
+    #[cfg(windows)]
+    if !std::env::args().any(|arg| arg == "--capture") {
+        if let Err(e) = tray::run() { platform::show_error(&format!("Tray failed: {e}")); }
+        return Ok(());
     }
     let desktop = match capture::capture() {
         Ok(d) => d,
