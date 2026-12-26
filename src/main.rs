@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod capture;
+mod selection;
 use eframe::egui;
 use egui::{Color32, Pos2, Rect, Vec2};
 use std::borrow::Cow;
@@ -12,15 +13,12 @@ struct App {
     status: String,
 }
 impl App {
+    fn bounds(&self, area: Rect) -> Option<selection::PixelRect> {
+        selection::pixels(self.start?, self.end?, area, self.desktop.pixels.width(), self.desktop.pixels.height())
+    }
     fn crop(&self, area: Rect) -> Option<image::RgbaImage> {
-        let rect = Rect::from_two_pos(self.start?,self.end?).intersect(area);
-        let (w,h) = self.desktop.pixels.dimensions();
-        let x = (((rect.min.x-area.min.x)/area.width())*w as f32).floor().clamp(0.,w as f32) as u32;
-        let y = (((rect.min.y-area.min.y)/area.height())*h as f32).floor().clamp(0.,h as f32) as u32;
-        let r = (((rect.max.x-area.min.x)/area.width())*w as f32).ceil().clamp(0.,w as f32) as u32;
-        let b = (((rect.max.y-area.min.y)/area.height())*h as f32).ceil().clamp(0.,h as f32) as u32;
-        if r<=x || b<=y {return None;}
-        Some(image::imageops::crop_imm(&self.desktop.pixels,x,y,r-x,b-y).to_image())
+        let r = self.bounds(area)?;
+        Some(image::imageops::crop_imm(&self.desktop.pixels,r.x,r.y,r.w,r.h).to_image())
     }
 }
 impl eframe::App for App {
@@ -39,14 +37,14 @@ impl eframe::App for App {
                 self.start = ctx.input(|i| i.pointer.press_origin());
                 self.end = response.interact_pointer_pos();
             }
-            if response.dragged() || response.drag_stopped() {self.end = response.interact_pointer_pos().or(self.end);}
+            if response.dragged() || response.drag_stopped() {self.end = response.interact_pointer_pos().or(self.end).map(|p| p.clamp(area.min,area.max));}
             let shade = Color32::from_black_alpha(140);
             if let (Some(a),Some(b)) = (self.start,self.end) {
-                let r = Rect::from_two_pos(a,b).intersect(area);
+                let r = Rect::from_two_pos(a.clamp(area.min,area.max),b.clamp(area.min,area.max));
                 for q in [Rect::from_min_max(area.min,Pos2::new(area.max.x,r.min.y)),Rect::from_min_max(Pos2::new(area.min.x,r.max.y),area.max),Rect::from_min_max(Pos2::new(area.min.x,r.min.y),Pos2::new(r.min.x,r.max.y)),Rect::from_min_max(Pos2::new(r.max.x,r.min.y),Pos2::new(area.max.x,r.max.y))] {painter.rect_filled(q,0.,shade);}
                 painter.rect_stroke(r,0.,egui::Stroke::new(1.,Color32::WHITE),egui::StrokeKind::Inside);
-                if let Some(img)=self.crop(area) {
-                    painter.text(r.min,egui::Align2::LEFT_BOTTOM,format!("{} × {}",img.width(),img.height()),egui::FontId::monospace(14.),Color32::WHITE);
+                if let Some(bounds)=self.bounds(area) {
+                    painter.text(r.min,egui::Align2::LEFT_BOTTOM,format!("{} × {}",bounds.w,bounds.h),egui::FontId::monospace(14.),Color32::WHITE);
                 }
             } else {painter.rect_filled(area,0.,shade);}
             let mut save=false;
@@ -54,8 +52,8 @@ impl eframe::App for App {
             egui::Area::new(egui::Id::new("tools")).anchor(egui::Align2::CENTER_TOP,Vec2::new(0.,12.)).show(ctx,|ui|{
                 egui::Frame::popup(ui.style()).show(ui,|ui|{ui.horizontal(|ui|{
                     ui.label("OpenShotter");
-                    save=ui.button("Save PNG").clicked();
-                    copy=ui.button("Copy").clicked();
+                    save=ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Save PNG")).clicked();
+                    copy=ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Copy")).clicked();
                     if ui.button("Cancel").clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
                     ui.label(&self.status);
                 });});
