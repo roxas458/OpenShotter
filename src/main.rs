@@ -6,11 +6,16 @@ mod platform;
 mod overlay;
 mod clipboard;
 mod export;
+mod config;
 #[cfg(windows)]
 mod tray;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
+    if std::env::args().any(|a| a == "--settings") {
+        if let Err(e) = config::choose() { platform::show_error(&e.to_string()); }
+        return Ok(());
+    }
     if !platform::init_dpi() {
         platform::show_error("Per-monitor DPI awareness could not be enabled. Screen coordinates may be inaccurate.");
     }
