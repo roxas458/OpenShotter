@@ -12,7 +12,7 @@ pub struct App {
 }
 impl App {
     pub fn new(desktop: capture::Desktop) -> Self {
-        Self { desktop, textures: Vec::new, start: None, end: None, clipboard: clipboard::Clipboard::default(), status: "Drag to select".into(), positioned: false }
+        Self { desktop, textures: Vec::new(), start: None, end: None, clipboard: clipboard::Clipboard::default(), status: "Drag to select".into(), positioned: false }
     }
     fn bounds(&self, area: Rect) -> Option<selection::PixelRect> {
         selection::pixels(self.start?, self.end?, area, self.desktop.pixels.width(), self.desktop.pixels.height())
