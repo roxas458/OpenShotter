@@ -9,10 +9,11 @@ pub struct App {
     clipboard: clipboard::Clipboard,
     status: String,
     positioned: bool,
+    saving: Option<std::sync::mpsc::Receiver<Result<std::path::PathBuf, String>>>,
 }
 impl App {
     pub fn new(desktop: capture::Desktop) -> Self {
-        Self { desktop, textures: Vec::new(), start: None, end: None, clipboard: clipboard::Clipboard::default(), status: "Drag to select".into(), positioned: false }
+        Self { desktop, textures: Vec::new(), start: None, end: None, clipboard: clipboard::Clipboard::default(), status: "Drag to select".into(), positioned: false, saving: None }
     }
     fn bounds(&self, area: Rect) -> Option<selection::PixelRect> {
         selection::pixels(self.start?, self.end?, area, self.desktop.pixels.width(), self.desktop.pixels.height())
@@ -24,11 +25,19 @@ impl App {
 }
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if let Some(rx) = &self.saving {
+            match rx.try_recv() {
+                Ok(Ok(path)) => { self.status = format!("Saved: {}", path.display()); self.saving = None; }
+                Ok(Err(e)) => { self.status = e; self.saving = None; }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.status = "Save worker stopped".into(); self.saving = None; }
+                Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(50)),
+            }
+        }
         if !self.positioned {
             self.positioned = crate::platform::position(frame, &self.desktop);
             if !self.positioned { self.status = "Native positioning failed".into(); }
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
+        if self.saving.is_none() && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
         if self.textures.is_empty() {
             let p = &self.desktop.pixels;
             let limit = ctx.input(|i| i.raw.max_texture_side.unwrap_or(2048)).clamp(1, 2048) as u32;
@@ -64,20 +73,23 @@ impl eframe::App for App {
             egui::Area::new(egui::Id::new("tools")).anchor(egui::Align2::CENTER_TOP,Vec2::new(0.,12.)).show(ctx,|ui|{
                 egui::Frame::popup(ui.style()).show(ui,|ui|{ui.horizontal(|ui|{
                     ui.label("OpenShotter");
-                    save |= ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Save PNG (Ctrl+S)")).clicked();
+                    save |= ui.add_enabled(self.saving.is_none() && self.bounds(area).is_some(),egui::Button::new("Save PNG (Ctrl+S)")).clicked();
                     copy |= ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Copy (Ctrl+C)")).clicked();
-                    if ui.button("Cancel").clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
+                    if ui.add_enabled(self.saving.is_none(), egui::Button::new("Cancel")).clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
                     ui.label(&self.status);
                 });});
             });
-            if save || copy {
+            if (save || copy) && self.saving.is_none() {
                 if let Some(img)=self.crop(area) {
                     if save {
-                        self.status = match export::save_png(&img) {
-                            Ok(true) => "Saved".into(),
-                            Ok(false) => "Save cancelled".into(),
-                            Err(e) => e.to_string(),
-                        };
+                        let (tx, rx) = std::sync::mpsc::channel();
+                        self.saving = Some(rx);
+                        self.status = "Saving...".into();
+                        let repaint = ctx.clone();
+                        std::thread::spawn(move || {
+                            let _ = tx.send(export::save_png(&img).map_err(|e| e.to_string()));
+                            repaint.request_repaint();
+                        });
                     } else {
                         self.status = match self.clipboard.copy(img) {
                             Ok(()) => "Copied".into(),
