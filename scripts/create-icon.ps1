@@ -13,7 +13,6 @@ foreach ($size in $sizes) {
   $blue = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255,45,115,210))
   $white = New-Object System.Drawing.Pen([System.Drawing.Color]::White,[Math]::Max(2,12*$scale))
   $white.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-  $g.FillRoundedRectangle
   $path = New-Object System.Drawing.Drawing2D.GraphicsPath
   $path.AddArc((20*$scale),(20*$scale),(216*$scale),(216*$scale),0,360)
   $g.FillPath($blue,$path)
