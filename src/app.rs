@@ -40,7 +40,7 @@ impl eframe::App for App {
         if self.saving.is_none() && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
         if self.textures.is_empty() {
             let p = &self.desktop.pixels;
-            let limit = ctx.input(|i| i.raw.max_texture_side.unwrap_or(2048)).clamp(512, 4096) as u32;
+            let limit = ctx.input(|i| i.raw.max_texture_side.unwrap_or(2048)).clamp(1, 4096) as u32;
             for y in (0..p.height()).step_by(limit as usize) {
                 for x in (0..p.width()).step_by(limit as usize) {
                     let w = limit.min(p.width()-x);
