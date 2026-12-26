@@ -21,7 +21,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let menu = Menu::new();
     let snap = MenuItem::new("Take screenshot (Print Screen)", true, None);
     let exit = MenuItem::new("Exit OpenShotter", true, None);
+    let settings = MenuItem::new("Settings: screenshot folder", true, None);
     menu.append(&snap)?;
+    menu.append(&settings)?;
     menu.append(&exit)?;
     let mut rgba = vec![0u8; 32*32*4];
     for y in 4..28 { for x in 4..28 {
@@ -45,6 +47,11 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if event.id == *exit.id() { break 'event_loop; }
+            if event.id == *settings.id() {
+                if let Err(e) = std::env::current_exe().and_then(|exe| Command::new(exe).arg("--settings").spawn()) {
+                    crate::platform::show_error(&e.to_string());
+                }
+            }
             if event.id == *snap.id() { capture(&mut child); }
         }
         if let Some(p) = child.as_mut() {
