@@ -6,7 +6,10 @@ license = "MIT"
 
 [dependencies]
 eframe = "0.31"
-image = "0.25"
+image = { version = "0.25", default-features = false, features = ["png"] }
 screenshots = "0.8"
 arboard = "3"
 rfd = "0.15"
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
