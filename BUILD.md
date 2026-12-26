@@ -44,3 +44,21 @@ The report shows process Working Set and average CPU usage normalized to one log
 GPU memory is not measured by this PowerShell script. Inspect the process in Task Manager (GPU memory columns) or Windows Performance Recorder/Analyzer for a dedicated GPU-resource trace.
 
 The automated Windows workflow runs compilation and Rust tests. Interactive capture, DPI, GPU lifetime and long-duration leak checks still require a real Windows desktop and must not be marked passed until performed there.
+
+## Create Windows distribution packages
+
+On Windows, generate the icon, build and test the x64 executable:
+
+```powershell
+.\scripts\create-icon.ps1
+cargo test --target x86_64-pc-windows-msvc
+cargo build --release --target x86_64-pc-windows-msvc
+```
+
+Install Inno Setup 6, then compile the installer:
+
+```powershell
+iscc installer\OpenShotter.iss
+```
+
+The CI workflow creates both the portable ZIP and Setup.exe. It publishes them to GitHub Releases when a `v*` tag is pushed; manual workflow runs upload them as workflow artifacts.
