@@ -27,3 +27,21 @@ pub fn show_error(message: &str) {
         unsafe { MessageBoxW(0, text.as_ptr(), title.as_ptr(), 0x10); }
     }
 }
+
+#[cfg(windows)]
+#[link(name = "user32")]
+extern "system" {
+    fn SetWindowPos(hwnd: isize, after: isize, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
+}
+
+pub fn position(frame: &eframe::Frame, desktop: &crate::capture::Desktop) -> bool {
+    #[cfg(windows)]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let Ok(handle) = frame.window_handle() else { return false; };
+        let RawWindowHandle::Win32(handle) = handle.as_raw() else { return false; };
+        unsafe { SetWindowPos(handle.hwnd.get(), -1, desktop.x, desktop.y, desktop.pixels.width() as i32, desktop.pixels.height() as i32, 0x0010) != 0 }
+    }
+    #[cfg(not(windows))]
+    { let _ = (frame, desktop); true }
+}
