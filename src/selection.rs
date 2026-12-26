@@ -22,4 +22,8 @@ mod tests {
     #[test] fn clipped() {assert_eq!(pixels(p(-200.,-20.),p(0.,50.),area(),400,200),Some(PixelRect{x:0,y:0,w:200,h:100}));}
     #[test] fn empty() {assert_eq!(pixels(p(0.,0.),p(0.,50.),area(),400,200),None);}
     #[test] fn outside() {assert_eq!(pixels(p(110.,10.),p(150.,50.),area(),400,200),None);}
+    #[test] fn full_desktop() {assert_eq!(pixels(p(-100.,0.),p(100.,100.),area(),7680,2160),Some(PixelRect{x:0,y:0,w:7680,h:2160}));}
+    #[test] fn fractional_scale() {let a=Rect::from_min_max(p(0.,0.),p(100.,100.));assert_eq!(pixels(p(10.,10.),p(20.,20.),a,150,150),Some(PixelRect{x:15,y:15,w:15,h:15}));}
+    #[test] fn invalid_input() {assert_eq!(pixels(p(f32::NAN,0.),p(10.,10.),area(),400,200),None);}
+    #[test] fn zero_image() {assert_eq!(pixels(p(-50.,10.),p(50.,50.),area(),0,200),None);}
 }
