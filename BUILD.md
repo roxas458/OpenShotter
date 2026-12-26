@@ -23,4 +23,24 @@ Executable: target/x86_64-pc-windows-msvc/release/openshotter.exe
 - Check selection across monitor boundaries and verify exact saved pixels.
 - Record idle CPU and peak RAM for single and multiple monitors.
 
-No CI workflow is required. These checks are pending until performed on Windows.
+## Runtime profiling
+
+Run the app in the system tray, then from PowerShell:
+
+```powershell
+.\scripts\profile-runtime.ps1 -Seconds 300
+```
+
+The report shows process Working Set and average CPU usage normalized to one logical core. Close other OpenShotter instances first so the script measures the intended process.
+
+## Repeated capture / leak check
+
+1. Record the tray process Working Set after a five-minute idle warm-up.
+2. Trigger and close the capture window 30 times without saving.
+3. Repeat 10 captures with PNG saving and 10 with clipboard copying.
+4. Wait five minutes, then record Working Set again.
+5. Compare post-warm-up values; allow normal allocator and Windows cache variation. A steadily increasing baseline requires investigation.
+
+GPU memory is not measured by this PowerShell script. Inspect the process in Task Manager (GPU memory columns) or Windows Performance Recorder/Analyzer for a dedicated GPU-resource trace.
+
+The automated Windows workflow runs compilation and Rust tests. Interactive capture, DPI, GPU lifetime and long-duration leak checks still require a real Windows desktop and must not be marked passed until performed there.
