@@ -57,7 +57,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(p) = child.as_mut() {
             if matches!(p.try_wait(), Ok(Some(_))) { child = None; }
         }
-        thread::sleep(Duration::from_millis(40));
+        thread::sleep(Duration::from_millis(250));
     }
     Ok(())
 }
