@@ -40,12 +40,12 @@ jobs:
           Compress-Archive -Path dist\portable\* -DestinationPath dist\OpenShotter-Portable-0.1.3-Windows-x64.zip -Force
 
       - name: Install Inno Setup
-        run: choco install innosetup --yes --no-progress
+        run: choco install innosetup --yes --no-progress --ignore-detected-reboot
 
       - name: Build installer
         shell: pwsh
         run: |
-          $iscc = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           & $iscc installer\OpenShotter.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
