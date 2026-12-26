@@ -30,7 +30,7 @@ impl eframe::App for App {
                 Ok(Ok(path)) => { self.status = format!("Saved: {}", path.display()); self.saving = None; }
                 Ok(Err(e)) => { self.status = e; self.saving = None; }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.status = "Save worker stopped".into(); self.saving = None; }
-                Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(50)),
+                Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(250)),
             }
         }
         if !self.positioned {
@@ -40,13 +40,13 @@ impl eframe::App for App {
         if self.saving.is_none() && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
         if self.textures.is_empty() {
             let p = &self.desktop.pixels;
-            let limit = ctx.input(|i| i.raw.max_texture_side.unwrap_or(2048)).clamp(1, 2048) as u32;
+            let limit = ctx.input(|i| i.raw.max_texture_side.unwrap_or(2048)).clamp(512, 4096) as u32;
             for y in (0..p.height()).step_by(limit as usize) {
                 for x in (0..p.width()).step_by(limit as usize) {
                     let w = limit.min(p.width()-x);
                     let h = limit.min(p.height()-y);
                     let tile = image::imageops::crop_imm(p,x,y,w,h).to_image();
-                    let tex = ctx.load_texture(format!("desktop-{x}-{y}"),egui::ColorImage::from_rgba_unmultiplied([w as usize,h as usize],tile.as_raw()),egui::TextureOptions::NEAREST);
+                    let tex = ctx.load_texture(format!("desktop-{x}-{y}"),egui::ColorImage::from_rgba_unmultiplied([w as usize,h as usize],tile.as_raw()),egui::TextureOptions::LINEAR);
                     self.textures.push((tex,[x,y,w,h]));
                 }
             }
