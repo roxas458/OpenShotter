@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod capture;
 mod selection;
+mod platform;
 use eframe::egui;
 use egui::{Color32, Pos2, Rect, Vec2};
 use std::borrow::Cow;
@@ -47,13 +48,13 @@ impl eframe::App for App {
                     painter.text(r.min,egui::Align2::LEFT_BOTTOM,format!("{} × {}",bounds.w,bounds.h),egui::FontId::monospace(14.),Color32::WHITE);
                 }
             } else {painter.rect_filled(area,0.,shade);}
-            let mut save=false;
-            let mut copy=false;
+            let mut save=ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL,egui::Key::S));
+            let mut copy=ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL,egui::Key::C));
             egui::Area::new(egui::Id::new("tools")).anchor(egui::Align2::CENTER_TOP,Vec2::new(0.,12.)).show(ctx,|ui|{
                 egui::Frame::popup(ui.style()).show(ui,|ui|{ui.horizontal(|ui|{
                     ui.label("OpenShotter");
-                    save=ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Save PNG")).clicked();
-                    copy=ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Copy")).clicked();
+                    save |= ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Save PNG (Ctrl+S)")).clicked();
+                    copy |= ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Copy (Ctrl+C)")).clicked();
                     if ui.button("Cancel").clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
                     ui.label(&self.status);
                 });});
@@ -77,7 +78,10 @@ impl eframe::App for App {
     }
 }
 fn main()->eframe::Result<()> {
-    let desktop=match capture::capture(){Ok(d)=>d,Err(e)=>{eprintln!("Capture failed: {e}");return Ok(());}};
+    if !platform::init_dpi() {
+        platform::show_error("Per-monitor DPI awareness could not be enabled. Screen coordinates may be inaccurate.");
+    }
+    let desktop=match capture::capture(){Ok(d)=>d,Err(e)=>{platform::show_error(&format!("Capture failed: {e}"));return Ok(());}};
     let options=eframe::NativeOptions{viewport:egui::ViewportBuilder::default().with_decorations(false).with_always_on_top().with_position([desktop.x as f32,desktop.y as f32]).with_inner_size([desktop.pixels.width() as f32,desktop.pixels.height() as f32]),..Default::default()};
     eframe::run_native("OpenShotter",options,Box::new(move |_|Ok(Box::new(App{desktop,texture:None,start:None,end:None,clipboard:None,status:"Drag to select".into()}))))
 }
