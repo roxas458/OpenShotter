@@ -3,7 +3,7 @@ use egui::{Color32, Pos2, Rect, Vec2};
 use crate::{capture, selection, overlay, clipboard, export};
 pub struct App {
     desktop: capture::Desktop,
-    texture: Option<egui::TextureHandle>,
+    textures: Vec<(egui::TextureHandle, [u32; 4])>,
     start: Option<Pos2>,
     end: Option<Pos2>,
     clipboard: clipboard::Clipboard,
@@ -12,7 +12,7 @@ pub struct App {
 }
 impl App {
     pub fn new(desktop: capture::Desktop) -> Self {
-        Self { desktop, texture: None, start: None, end: None, clipboard: clipboard::Clipboard::default(), status: "Drag to select".into(), positioned: false }
+        Self { desktop, textures: Vec::new, start: None, end: None, clipboard: clipboard::Clipboard::default(), status: "Drag to select".into(), positioned: false }
     }
     fn bounds(&self, area: Rect) -> Option<selection::PixelRect> {
         selection::pixels(self.start?, self.end?, area, self.desktop.pixels.width(), self.desktop.pixels.height())
@@ -26,17 +26,33 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         if !self.positioned {
             self.positioned = crate::platform::position(frame, &self.desktop);
+            if !self.positioned { self.status = "Native positioning failed".into(); }
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
-        let tex = self.texture.get_or_insert_with(|| {
+        if self.textures.is_empty() {
             let p = &self.desktop.pixels;
-            ctx.load_texture("desktop",egui::ColorImage::from_rgba_unmultiplied([p.width() as usize,p.height() as usize],p.as_raw()),egui::TextureOptions::LINEAR)
-        }).id();
+            let limit = ctx.input(|i| i.max_texture_side).clamp(1, 2048) as u32;
+            for y in (0..p.height()).step_by(limit as usize) {
+                for x in (0..p.width()).step_by(limit as usize) {
+                    let w = limit.min(p.width()-x);
+                    let h = limit.min(p.height()-y);
+                    let tile = image::imageops::crop_imm(p,x,y,w,h).to_image();
+                    let tex = ctx.load_texture(format!("desktop-{x}-{y}"),egui::ColorImage::from_rgba_unmultiplied([w as usize,h as usize],tile.as_raw()),egui::TextureOptions::NEAREST);
+                    self.textures.push((tex,[x,y,w,h]));
+                }
+            }
+        }
         egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx,|ui|{
             let area = ui.max_rect();
             let response = ui.allocate_rect(area,egui::Sense::drag());
             let painter = ui.painter();
-            painter.image(tex,area,Rect::from_min_max(Pos2::ZERO,Pos2::new(1.,1.)),Color32::WHITE);
+            let sx = area.width()/self.desktop.pixels.width() as f32;
+            let sy = area.height()/self.desktop.pixels.height() as f32;
+            for (tex, [x,y,w,h]) in &self.textures {
+                let min = area.min + Vec2::new(*x as f32*sx,*y as f32*sy);
+                let max = area.min + Vec2::new((*x+*w) as f32*sx,(*y+*h) as f32*sy);
+                painter.image(tex.id(),Rect::from_min_max(min,max),Rect::from_min_max(Pos2::ZERO,Pos2::new(1.,1.)),Color32::WHITE);
+            }
             if response.drag_started() {
                 self.start = ctx.input(|i| i.pointer.press_origin());
                 self.end = response.interact_pointer_pos();
