@@ -10,6 +10,10 @@
 - Correct CPU profiling units and report system-wide CPU percentage separately.
 - Remove deselected installer shortcuts during upgrades and include the license.
 
+- Protect settings writes with temporary-file replacement and a separate instance guard.
+- Reject empty PNG exports and add PNG roundtrip, collision and settings parsing tests.
+- Prevent window close requests during an active export.
+
 Windows build and interactive regression testing pending.
 
 ## 0.1.3 — Windows distribution and performance
