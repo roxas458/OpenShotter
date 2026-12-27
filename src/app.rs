@@ -61,7 +61,13 @@ impl eframe::App for App {
                     let h = limit.min(p.height()-y);
                     // Build egui's pixel buffer directly. Avoid an intermediate
                     // cropped RgbaImage plus a second full tile copy.
-                    let mut pixels = Vec::with_capacity((w as usize) * (h as usize));
+                    let mut pixels = Vec::new();
+                    if pixels.try_reserve_exact((w as usize) * (h as usize)).is_err() {
+                        self.textures.clear();
+                        crate::platform::show_error("Not enough memory for screenshot preview.");
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        return;
+                    }
                     for row in y..y+h {
                         let start = ((row as usize) * (p.width() as usize) + x as usize) * 4;
                         let end = start + (w as usize) * 4;
@@ -110,7 +116,7 @@ impl eframe::App for App {
                     self.saving = Some(rx);
                     self.status = if save { "Saving...".into() } else { "Copying...".into() };
                     let repaint = ctx.clone();
-                    std::thread::spawn(move || {
+                    let worker = std::thread::Builder::new().name("screenshot-export".into()).spawn(move || {
                         let result = if save {
                             export::save_png(&img).map_err(|e| e.to_string())
                         } else {
@@ -119,6 +125,10 @@ impl eframe::App for App {
                         let _ = tx.send(result);
                         repaint.request_repaint();
                     });
+                    if let Err(e) = worker {
+                        self.saving = None;
+                        self.status = format!("Cannot start screenshot worker: {e}");
+                    }
                 } else {self.status="Select an area first".into();}
             }
         });
