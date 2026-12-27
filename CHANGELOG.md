@@ -31,6 +31,10 @@
 - Handle export worker creation failure without panicking.
 - Flush PNG file data to storage before reporting success.
 
+- Report capture window initialization failures in the Windows GUI.
+- Handle selected-region allocation failures without aborting.
+- Prioritize cancellation over export shortcuts in the same frame.
+
 Windows build and interactive regression testing pending.
 
 ## 0.1.3 — Windows distribution and performance
