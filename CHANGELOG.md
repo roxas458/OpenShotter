@@ -27,6 +27,10 @@
 - Release stale child handles before attempting a new launch.
 - Require explicit process selection when profiling multiple instances.
 
+- Handle allocation failures for composite desktop and preview buffers.
+- Handle export worker creation failure without panicking.
+- Flush PNG file data to storage before reporting success.
+
 Windows build and interactive regression testing pending.
 
 ## 0.1.3 — Windows distribution and performance
