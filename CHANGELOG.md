@@ -14,6 +14,11 @@
 - Reject empty PNG exports and add PNG roundtrip, collision and settings parsing tests.
 - Prevent window close requests during an active export.
 
+- Replace periodic tray polling with a blocking Windows message loop.
+- Recheck child process state on each launch request and report query failures.
+- Bound overlay positioning retries and reject invalid viewport geometry.
+- Avoid texture allocation when the capture is cancelled before rendering.
+
 Windows build and interactive regression testing pending.
 
 ## 0.1.3 — Windows distribution and performance
