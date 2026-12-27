@@ -36,7 +36,12 @@ pub fn capture() -> Result<Desktop, Box<dyn std::error::Error>> {
         let pixels = RgbaImage::from_raw(w, h, captured.into_raw()).ok_or("Invalid captured frame")?;
         return Ok(Desktop { pixels, x, y });
     }
-    let mut desktop = RgbaImage::from_pixel(w, h, image::Rgba([0, 0, 0, 255]));
+    let bytes = usize::try_from(pixels.checked_mul(4).ok_or("Desktop byte size overflow")?)?;
+    let mut buffer = Vec::new();
+    buffer.try_reserve_exact(bytes)?;
+    buffer.resize(bytes, 0u8);
+    for alpha in buffer.iter_mut().skip(3).step_by(4) { *alpha = 255; }
+    let mut desktop = RgbaImage::from_raw(w, h, buffer).ok_or("Invalid desktop buffer")?;
     for screen in screens {
         let dx = u32::try_from(i64::from(screen.display_info.x) - i64::from(x))?;
         let dy = u32::try_from(i64::from(screen.display_info.y) - i64::from(y))?;
