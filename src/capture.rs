@@ -28,11 +28,22 @@ pub fn capture() -> Result<Desktop, Box<dyn std::error::Error>> {
         return Err("Desktop too large or invalid".into());
     }
 
+    if screens.len() == 1 {
+        let captured = screens[0].capture()?;
+        if captured.width() != w || captured.height() != h {
+            return Err("Captured monitor dimensions differ from display metadata".into());
+        }
+        let pixels = RgbaImage::from_raw(w, h, captured.into_raw()).ok_or("Invalid captured frame")?;
+        return Ok(Desktop { pixels, x, y });
+    }
     let mut desktop = RgbaImage::from_pixel(w, h, image::Rgba([0, 0, 0, 255]));
     for screen in screens {
         let dx = u32::try_from(i64::from(screen.display_info.x) - i64::from(x))?;
         let dy = u32::try_from(i64::from(screen.display_info.y) - i64::from(y))?;
         let captured = screen.capture()?;
+        if captured.width() != screen.display_info.width || captured.height() != screen.display_info.height {
+            return Err("Captured monitor dimensions differ from display metadata".into());
+        }
         let frame = RgbaImage::from_raw(captured.width(), captured.height(), captured.into_raw())
             .ok_or("Invalid captured frame")?;
         if dx.checked_add(frame.width()).filter(|right| *right <= w).is_none()
