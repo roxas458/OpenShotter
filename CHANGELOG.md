@@ -22,6 +22,11 @@
 - Fix hotkey guard creation when registration fails, preventing unintended unregistration.
 - Validate release tag against package version before publishing.
 
+- Reject non-finite selection geometry and clamp pixel bounds to the image.
+- Reject empty clipboard images and invalid overlay coordinates.
+- Release stale child handles before attempting a new launch.
+- Require explicit process selection when profiling multiple instances.
+
 Windows build and interactive regression testing pending.
 
 ## 0.1.3 — Windows distribution and performance
