@@ -47,5 +47,7 @@ fn main() -> eframe::Result<()> {
             .with_inner_size([desktop.pixels.width() as f32, desktop.pixels.height() as f32]),
         ..Default::default()
     };
-    eframe::run_native("OpenShotter", options, Box::new(move |_| Ok(Box::new(app::App::new(desktop)))))
+    let result = eframe::run_native("OpenShotter", options, Box::new(move |_| Ok(Box::new(app::App::new(desktop)))));
+    if let Err(ref e) = result { platform::show_error(&format!("Cannot open capture window: {e}")); }
+    result
 }
