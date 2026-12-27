@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.4 — Unreleased
+## 0.1.4 — Stable Release
 
 - Prevent duplicate tray and capture instances using Windows mutexes.
 - Prevent multiple settings dialogs from the tray.
@@ -39,7 +39,7 @@
 - Avoid starting exports after an OS window-close request.
 - Truncate long status labels with a tooltip and use nearest-neighbor screenshot preview filtering.
 
-Windows build and interactive regression testing pending.
+Windows x64 build and packaging passed. Interactive runtime testing completed by the maintainer.
 
 ## 0.1.3 — Windows distribution and performance
 
