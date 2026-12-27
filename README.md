@@ -6,27 +6,39 @@
 
 [![Windows build](https://github.com/roxas458/OpenShotter/actions/workflows/windows.yml/badge.svg)](https://github.com/roxas458/OpenShotter/actions/workflows/windows.yml)
 [![Release](https://img.shields.io/github/v/release/roxas458/OpenShotter?include_prereleases)](https://github.com/roxas458/OpenShotter/releases)
-[![Downloads](https://img.shields.io/github/downloads/roxas458/OpenShotter/total)](https://github.com/roxas458/OpenShotter/releases)
+[![Downloads](https://img.shields.io/github/downloads/roxas458/OpenShotter/total)
+![Latest release](https://img.shields.io/github/release-date/roxas458/OpenShotter)](https://github.com/roxas458/OpenShotter/releases)
 ![Rust](https://img.shields.io/badge/language-Rust-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-[**Download OpenShotter 0.1.3**](https://github.com/roxas458/OpenShotter/releases/tag/v0.1.3) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/roxas458/OpenShotter/issues)
+[**Download OpenShotter 0.1.4**](https://github.com/roxas458/OpenShotter/releases/tag/v0.1.4) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/roxas458/OpenShotter/issues)
 
 </div>
 
 ## Download
 
-**Version 0.1.3 — Windows 10/11 (64-bit)**
+**Latest version: 0.1.4 — Windows 10/11 (64-bit)**
 
 | Download | Description |
 | --- | --- |
-| [**Windows Installer (.exe)**](https://github.com/roxas458/OpenShotter/releases/download/v0.1.3/OpenShotter-Setup-0.1.3-Windows-x64.exe) | Standard installation with shortcuts, optional startup and uninstaller. |
-| [**Portable Edition (.zip)**](https://github.com/roxas458/OpenShotter/releases/download/v0.1.3/OpenShotter-Portable-0.1.3-Windows-x64.zip) | Extract and run `openshotter.exe`. No installation required. |
+| [**Windows Installer (.exe)**](https://github.com/roxas458/OpenShotter/releases/download/v0.1.3/OpenShotter-Setup-0.1.4-Windows-x64.exe) | Standard installation with shortcuts, optional startup and uninstaller. |
+| [**Portable Edition (.zip)**](https://github.com/roxas458/OpenShotter/releases/download/v0.1.3/OpenShotter-Portable-0.1.4-Windows-x64.zip) | Extract and run `openshotter.exe`. No installation required. |
 
 [All releases](https://github.com/roxas458/OpenShotter/releases) · [Release notes](CHANGELOG.md)
 
 The installer requires administrator permission. Startup is optional and disabled by default. Windows may display a SmartScreen warning for unsigned executables.
+
+## What's new in 0.1.4
+
+- Event-driven system tray processing with no periodic idle polling.
+- Improved native Windows runtime and child-process handling.
+- Safer memory allocation and screenshot buffer management.
+- More reliable PNG export and error handling.
+- Improved multi-monitor capture and selection stability.
+- Additional regression and reliability fixes.
+
+See the [0.1.4 release notes](https://github.com/roxas458/OpenShotter/releases/tag/v0.1.4) and [full changelog](CHANGELOG.md).
 
 ## About
 
@@ -100,7 +112,7 @@ OpenShotter uses a lightweight tray runtime, sequential monitor capture and back
 
 ## Release process
 
-The Windows workflow can be started manually from GitHub Actions. Pushing a version tag such as `v0.1.3` runs tests, builds the executable, creates both distribution packages and publishes them as GitHub Release assets.
+The Windows workflow can be started manually from GitHub Actions. Pushing a version tag such as `v0.1.4` runs tests, builds the executable, creates both distribution packages and publishes them as GitHub Release assets.
 
 ## Contributing
 
