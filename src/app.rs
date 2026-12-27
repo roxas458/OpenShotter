@@ -3,6 +3,7 @@ use egui::{Color32, Pos2, Rect, Vec2};
 use crate::{capture, selection, overlay, clipboard, export};
 pub struct App {
     desktop: capture::Desktop,
+    position_attempts: u8,
     textures: Vec<(egui::TextureHandle, [u32; 4])>,
     start: Option<Pos2>,
     end: Option<Pos2>,
@@ -12,7 +13,7 @@ pub struct App {
 }
 impl App {
     pub fn new(desktop: capture::Desktop) -> Self {
-        Self { desktop, textures: Vec::new(), start: None, end: None, status: "Drag to select".into(), positioned: false, saving: None }
+        Self { desktop, position_attempts: 0, textures: Vec::new(), start: None, end: None, status: "Drag to select".into(), positioned: false, saving: None }
     }
     fn bounds(&self, area: Rect) -> Option<selection::PixelRect> {
         selection::pixels(self.start?, self.end?, area, self.desktop.pixels.width(), self.desktop.pixels.height())
@@ -37,9 +38,20 @@ impl eframe::App for App {
         }
         if !self.positioned {
             self.positioned = crate::platform::position(frame, &self.desktop);
-            if !self.positioned { self.status = "Native positioning failed".into(); }
+            if !self.positioned {
+                self.position_attempts += 1;
+                if self.position_attempts >= 3 {
+                    crate::platform::show_error("Cannot position capture overlay accurately.");
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                } else {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(50));
+                }
+                return;
+            }
+            ctx.request_repaint();
+            return;
         }
-        if self.saving.is_none() && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
+        if self.saving.is_none() && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {ctx.send_viewport_cmd(egui::ViewportCommand::Close); return;}
         if self.textures.is_empty() {
             let p = &self.desktop.pixels;
             let limit = ctx.input(|i| i.raw.max_texture_side.unwrap_or(2048)).clamp(1, 4096) as u32;
@@ -65,6 +77,7 @@ impl eframe::App for App {
         }
         egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx,|ui|{
             let area = ui.max_rect();
+            if !area.is_finite() || area.width() <= 0.0 || area.height() <= 0.0 { return; }
             let response = ui.allocate_rect(area,egui::Sense::drag());
             let painter = ui.painter();
             let sx = area.width()/self.desktop.pixels.width() as f32;
