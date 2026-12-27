@@ -24,13 +24,19 @@ fn main() -> eframe::Result<()> {
         if let Err(e) = tray::run() { platform::show_error(&format!("Tray failed: {e}")); }
         return Ok(());
     }
+    #[cfg(windows)]
+    let _capture_instance = match platform::Instance::acquire("Local\\OpenShotter.Capture") {
+        Ok(Some(instance)) => instance,
+        Ok(None) => return Ok(()),
+        Err(e) => { platform::show_error(&e.to_string()); return Ok(()); }
+    };
     let desktop = match capture::capture() {
         Ok(d) => d,
         Err(e) => { platform::show_error(&format!("Capture failed: {e}")); return Ok(()); }
     };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_decorations(false).with_always_on_top()
+            .with_decorations(false).with_always_on_top().with_resizable(false)
             .with_position([desktop.x as f32, desktop.y as f32])
             .with_inner_size([desktop.pixels.width() as f32, desktop.pixels.height() as f32]),
         ..Default::default()
