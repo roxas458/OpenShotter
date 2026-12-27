@@ -42,8 +42,12 @@ impl eframe::App for App {
                 Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(250)),
             }
         }
-        if self.saving.is_some() && ctx.input(|i| i.viewport().close_requested()) {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        if ctx.input(|i| i.viewport().close_requested()) {
+            if self.saving.is_some() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            } else {
+                return;
+            }
         }
         if !self.positioned {
             self.positioned = crate::platform::position(frame, &self.desktop);
@@ -85,7 +89,7 @@ impl eframe::App for App {
                         }
                     }
                     let image = egui::ColorImage { size: [w as usize,h as usize], pixels };
-                    let tex = ctx.load_texture(format!("desktop-{x}-{y}"),image,egui::TextureOptions::LINEAR);
+                    let tex = ctx.load_texture(format!("desktop-{x}-{y}"),image,egui::TextureOptions::NEAREST);
                     self.textures.push((tex,[x,y,w,h]));
                 }
             }
@@ -117,7 +121,7 @@ impl eframe::App for App {
                     save |= ui.add_enabled(self.saving.is_none() && self.bounds(area).is_some(),egui::Button::new("Save PNG (Ctrl+S)")).clicked();
                     copy |= ui.add_enabled(self.saving.is_none() && self.bounds(area).is_some(),egui::Button::new("Copy (Ctrl+C)")).clicked();
                     if ui.add_enabled(self.saving.is_none(), egui::Button::new("Cancel")).clicked(){cancel = true;}
-                    ui.label(&self.status);
+                    ui.add(egui::Label::new(&self.status).truncate()).on_hover_text(&self.status);
                 });});
             });
             if cancel {
