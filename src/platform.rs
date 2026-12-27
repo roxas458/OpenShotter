@@ -45,3 +45,30 @@ pub fn position(frame: &eframe::Frame, desktop: &crate::capture::Desktop) -> boo
     #[cfg(not(windows))]
     { let _ = (frame, desktop); true }
 }
+
+#[cfg(windows)]
+#[link(name = "kernel32")]
+extern "system" {
+    fn CreateMutexW(attributes: *const std::ffi::c_void, owner: i32, name: *const u16) -> isize;
+    fn GetLastError() -> u32;
+    fn CloseHandle(handle: isize) -> i32;
+}
+#[cfg(windows)]
+pub struct Instance(isize);
+#[cfg(windows)]
+impl Instance {
+    pub fn acquire(name: &str) -> std::io::Result<Option<Self>> {
+        let name: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
+        unsafe {
+            let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+            let error = GetLastError();
+            if handle == 0 { return Err(std::io::Error::from_raw_os_error(error as i32)); }
+            if error == 183 { CloseHandle(handle); return Ok(None); }
+            Ok(Some(Self(handle)))
+        }
+    }
+}
+#[cfg(windows)]
+impl Drop for Instance {
+    fn drop(&mut self) { unsafe { CloseHandle(self.0); } }
+}
