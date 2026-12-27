@@ -40,7 +40,10 @@ pub fn position(frame: &eframe::Frame, desktop: &crate::capture::Desktop) -> boo
         use raw_window_handle::{HasWindowHandle, RawWindowHandle};
         let Ok(handle) = frame.window_handle() else { return false; };
         let RawWindowHandle::Win32(handle) = handle.as_raw() else { return false; };
-        unsafe { SetWindowPos(handle.hwnd.get(), -1, desktop.x, desktop.y, desktop.pixels.width() as i32, desktop.pixels.height() as i32, 0x0010) != 0 }
+        let Ok(width) = i32::try_from(desktop.pixels.width()) else { return false; };
+        let Ok(height) = i32::try_from(desktop.pixels.height()) else { return false; };
+        if width == 0 || height == 0 { return false; }
+        unsafe { SetWindowPos(handle.hwnd.get(), -1, desktop.x, desktop.y, width, height, 0x0010) != 0 }
     }
     #[cfg(not(windows))]
     { let _ = (frame, desktop); true }
