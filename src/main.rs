@@ -13,6 +13,12 @@ use eframe::egui;
 
 fn main() -> eframe::Result<()> {
     if std::env::args().any(|a| a == "--settings") {
+        #[cfg(windows)]
+        let _settings_instance = match platform::Instance::acquire("Local\\OpenShotter.Settings") {
+            Ok(Some(instance)) => instance,
+            Ok(None) => return Ok(()),
+            Err(e) => { platform::show_error(&e.to_string()); return Ok(()); }
+        };
         if let Err(e) = config::choose() { platform::show_error(&e.to_string()); }
         return Ok(());
     }
