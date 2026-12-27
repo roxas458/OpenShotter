@@ -1,19 +1,23 @@
-use std::{process::{Child, Command}, thread, time::Duration};
+use std::process::{Child, Command};
 use tray_icon::{TrayIconBuilder, Icon, menu::{Menu, MenuItem, MenuEvent}};
-use windows_sys::Win32::UI::{WindowsAndMessaging::{PeekMessageW, TranslateMessage, DispatchMessageW, MSG, PM_REMOVE, WM_HOTKEY, WM_QUIT}, Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_NOREPEAT, VK_SNAPSHOT}};
+use windows_sys::Win32::UI::{WindowsAndMessaging::{GetMessageW, TranslateMessage, DispatchMessageW, MSG, WM_HOTKEY}, Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_NOREPEAT, VK_SNAPSHOT}};
 
 struct Hotkey;
 impl Drop for Hotkey {
     fn drop(&mut self) { unsafe { UnregisterHotKey(std::ptr::null_mut(), 1); } }
 }
 
-fn capture(child: &mut Option<Child>) {
+fn launch(child: &mut Option<Child>, mode: &str) {
     if let Some(p) = child.as_mut() {
-        match p.try_wait() { Ok(Some(_)) => {}, _ => return }
+        match p.try_wait() {
+            Ok(Some(_)) => {},
+            Ok(None) => return,
+            Err(e) => { crate::platform::show_error(&format!("Cannot query child process: {e}")); return; }
+        }
     }
-    match std::env::current_exe().and_then(|exe| Command::new(exe).arg("--capture").spawn()) {
+    match std::env::current_exe().and_then(|exe| Command::new(exe).arg(mode).spawn()) {
         Ok(p) => *child = Some(p),
-        Err(e) => crate::platform::show_error(&format!("Cannot launch capture: {e}")),
+        Err(e) => crate::platform::show_error(&format!("Cannot launch OpenShotter: {e}")),
     }
 }
 
@@ -42,22 +46,20 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut settings_child: Option<Child> = None;
     'event_loop: loop {
         let mut msg: MSG = unsafe { std::mem::zeroed() };
-        while unsafe { PeekMessageW(&mut msg,std::ptr::null_mut(),0,0,PM_REMOVE) } != 0 {
-            if msg.message == WM_QUIT { break 'event_loop; }
-            if msg.message == WM_HOTKEY && msg.wParam == 1 { capture(&mut child); }
+        let result = unsafe { GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) };
+        if result == -1 { return Err(std::io::Error::last_os_error().into()); }
+        if result == 0 { break 'event_loop; }
+        if msg.message == WM_HOTKEY && msg.wParam == 1 {
+            launch(&mut child, "--capture");
+        } else {
             unsafe { TranslateMessage(&msg); DispatchMessageW(&msg); }
         }
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if event.id == *exit.id() { break 'event_loop; }
             if event.id == *settings.id() {
-                if settings_child.is_none() {
-                    match std::env::current_exe().and_then(|exe| Command::new(exe).arg("--settings").spawn()) {
-                        Ok(p) => settings_child = Some(p),
-                        Err(e) => crate::platform::show_error(&e.to_string()),
-                    }
-                }
+                launch(&mut settings_child, "--settings");
             }
-            if event.id == *snap.id() { capture(&mut child); }
+            if event.id == *snap.id() { launch(&mut child, "--capture"); }
         }
         if let Some(p) = child.as_mut() {
             if matches!(p.try_wait(), Ok(Some(_))) { child = None; }
@@ -65,7 +67,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(p) = settings_child.as_mut() {
             if matches!(p.try_wait(), Ok(Some(_))) { settings_child = None; }
         }
-        thread::sleep(Duration::from_millis(250));
+
     }
     Ok(())
 }
