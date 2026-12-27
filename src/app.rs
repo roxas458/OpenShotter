@@ -18,9 +18,18 @@ impl App {
     fn bounds(&self, area: Rect) -> Option<selection::PixelRect> {
         selection::pixels(self.start?, self.end?, area, self.desktop.pixels.width(), self.desktop.pixels.height())
     }
-    fn crop(&self, area: Rect) -> Option<image::RgbaImage> {
-        let r = self.bounds(area)?;
-        Some(image::imageops::crop_imm(&self.desktop.pixels,r.x,r.y,r.w,r.h).to_image())
+    fn crop(&self, area: Rect) -> Result<image::RgbaImage, String> {
+        let r = self.bounds(area).ok_or("Select an area first")?;
+        let stride = self.desktop.pixels.width() as usize * 4;
+        let row_bytes = r.w as usize * 4;
+        let len = row_bytes.checked_mul(r.h as usize).ok_or("Selection size overflow")?;
+        let mut bytes = Vec::new();
+        bytes.try_reserve_exact(len).map_err(|_| "Not enough memory for selected area")?;
+        for y in r.y..r.y+r.h {
+            let start = y as usize * stride + r.x as usize * 4;
+            bytes.extend_from_slice(&self.desktop.pixels.as_raw()[start..start+row_bytes]);
+        }
+        image::RgbaImage::from_raw(r.w,r.h,bytes).ok_or_else(|| "Invalid selection buffer".into())
     }
 }
 impl eframe::App for App {
@@ -99,6 +108,7 @@ impl eframe::App for App {
             }
             if self.saving.is_none() && (response.dragged_by(egui::PointerButton::Primary) || response.drag_stopped_by(egui::PointerButton::Primary)) {self.end = response.interact_pointer_pos().or(self.end).map(|p| Pos2::new(p.x.clamp(area.min.x,area.max.x),p.y.clamp(area.min.y,area.max.y)));}
             overlay::paint(painter, area, self.start.zip(self.end), self.bounds(area));
+            let mut cancel = false;
             let mut save=ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL,egui::Key::S));
             let mut copy=ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL,egui::Key::C));
             egui::Area::new(egui::Id::new("tools")).anchor(egui::Align2::CENTER_TOP,Vec2::new(0.,12.)).show(ctx,|ui|{
@@ -106,12 +116,17 @@ impl eframe::App for App {
                     ui.label("OpenShotter");
                     save |= ui.add_enabled(self.saving.is_none() && self.bounds(area).is_some(),egui::Button::new("Save PNG (Ctrl+S)")).clicked();
                     copy |= ui.add_enabled(self.saving.is_none() && self.bounds(area).is_some(),egui::Button::new("Copy (Ctrl+C)")).clicked();
-                    if ui.add_enabled(self.saving.is_none(), egui::Button::new("Cancel")).clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
+                    if ui.add_enabled(self.saving.is_none(), egui::Button::new("Cancel")).clicked(){cancel = true;}
                     ui.label(&self.status);
                 });});
             });
+            if cancel {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                return;
+            }
             if (save || copy) && self.saving.is_none() {
-                if let Some(img)=self.crop(area) {
+                match self.crop(area) {
+                Ok(img) => {
                     let (tx, rx) = std::sync::mpsc::channel();
                     self.saving = Some(rx);
                     self.status = if save { "Saving...".into() } else { "Copying...".into() };
@@ -129,7 +144,9 @@ impl eframe::App for App {
                         self.saving = None;
                         self.status = format!("Cannot start screenshot worker: {e}");
                     }
-                } else {self.status="Select an area first".into();}
+                }
+                Err(e) => self.status = e,
+                }
             }
         });
     }
