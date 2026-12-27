@@ -40,7 +40,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let _tray = TrayIconBuilder::new().with_menu(Box::new(menu))
         .with_tooltip("OpenShotter").with_icon(Icon::from_rgba(rgba,32,32)?).build()?;
     let registered = unsafe { RegisterHotKey(std::ptr::null_mut(),1,MOD_NOREPEAT,VK_SNAPSHOT as u32) } != 0;
-    let _hotkey = registered.then_some(Hotkey);
+    let _hotkey = registered.then(|| Hotkey);
     if !registered { crate::platform::show_error("Print Screen is unavailable. Use the tray menu or disable the conflicting screenshot shortcut."); }
     let mut child = None;
     let mut settings_child: Option<Child> = None;
