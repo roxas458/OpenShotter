@@ -19,6 +19,7 @@ fn save_in(img: &image::RgbaImage, dir: &std::path::Path, stamp: &str) -> Result
             let mut writer = BufWriter::new(file);
             img.write_to(&mut writer, image::ImageFormat::Png)?;
             writer.flush()?;
+            writer.get_ref().sync_all()?;
             Ok(())
         })();
         if let Err(e) = result { let _ = fs::remove_file(&path); return Err(e); }
