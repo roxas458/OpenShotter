@@ -15,6 +15,7 @@ fn launch(child: &mut Option<Child>, mode: &str) {
             Err(e) => { crate::platform::show_error(&format!("Cannot query child process: {e}")); return; }
         }
     }
+    *child = None;
     match std::env::current_exe().and_then(|exe| Command::new(exe).arg(mode).spawn()) {
         Ok(p) => *child = Some(p),
         Err(e) => crate::platform::show_error(&format!("Cannot launch OpenShotter: {e}")),
