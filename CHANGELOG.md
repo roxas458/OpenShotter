@@ -19,6 +19,9 @@
 - Bound overlay positioning retries and reject invalid viewport geometry.
 - Avoid texture allocation when the capture is cancelled before rendering.
 
+- Fix hotkey guard creation when registration fails, preventing unintended unregistration.
+- Validate release tag against package version before publishing.
+
 Windows build and interactive regression testing pending.
 
 ## 0.1.3 — Windows distribution and performance
