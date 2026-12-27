@@ -32,6 +32,9 @@ impl eframe::App for App {
                 Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(250)),
             }
         }
+        if self.saving.is_some() && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
         if !self.positioned {
             self.positioned = crate::platform::position(frame, &self.desktop);
             if !self.positioned { self.status = "Native positioning failed".into(); }
@@ -96,7 +99,7 @@ impl eframe::App for App {
                     let repaint = ctx.clone();
                     std::thread::spawn(move || {
                         let result = if save {
-                            export::save_png(&img).map(|path| path).map_err(|e| e.to_string())
+                            export::save_png(&img).map_err(|e| e.to_string())
                         } else {
                             clipboard::copy_image(img).map(|()| std::path::PathBuf::new()).map_err(|e| e.to_string())
                         };
