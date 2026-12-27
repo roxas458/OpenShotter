@@ -28,7 +28,7 @@ impl eframe::App for App {
             match rx.try_recv() {
                 Ok(Ok(path)) => { self.status = if path.as_os_str().is_empty() { "Copied".into() } else { format!("Saved: {}", path.display()) }; self.saving = None; }
                 Ok(Err(e)) => { self.status = e; self.saving = None; }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.status = "Save worker stopped".into(); self.saving = None; }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.status = "Screenshot worker stopped".into(); self.saving = None; }
                 Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(250)),
             }
         }
@@ -71,11 +71,11 @@ impl eframe::App for App {
                 let max = area.min + Vec2::new((*x+*w) as f32*sx,(*y+*h) as f32*sy);
                 painter.image(tex.id(),Rect::from_min_max(min,max),Rect::from_min_max(Pos2::ZERO,Pos2::new(1.,1.)),Color32::WHITE);
             }
-            if response.drag_started() {
+            if self.saving.is_none() && response.drag_started_by(egui::PointerButton::Primary) {
                 self.start = ctx.input(|i| i.pointer.press_origin());
                 self.end = response.interact_pointer_pos();
             }
-            if response.dragged() || response.drag_stopped() {self.end = response.interact_pointer_pos().or(self.end).map(|p| Pos2::new(p.x.clamp(area.min.x,area.max.x),p.y.clamp(area.min.y,area.max.y)));}
+            if self.saving.is_none() && (response.dragged_by(egui::PointerButton::Primary) || response.drag_stopped_by(egui::PointerButton::Primary)) {self.end = response.interact_pointer_pos().or(self.end).map(|p| Pos2::new(p.x.clamp(area.min.x,area.max.x),p.y.clamp(area.min.y,area.max.y)));}
             overlay::paint(painter, area, self.start.zip(self.end), self.bounds(area));
             let mut save=ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL,egui::Key::S));
             let mut copy=ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL,egui::Key::C));
@@ -83,7 +83,7 @@ impl eframe::App for App {
                 egui::Frame::popup(ui.style()).show(ui,|ui|{ui.horizontal(|ui|{
                     ui.label("OpenShotter");
                     save |= ui.add_enabled(self.saving.is_none() && self.bounds(area).is_some(),egui::Button::new("Save PNG (Ctrl+S)")).clicked();
-                    copy |= ui.add_enabled(self.bounds(area).is_some(),egui::Button::new("Copy (Ctrl+C)")).clicked();
+                    copy |= ui.add_enabled(self.saving.is_none() && self.bounds(area).is_some(),egui::Button::new("Copy (Ctrl+C)")).clicked();
                     if ui.add_enabled(self.saving.is_none(), egui::Button::new("Cancel")).clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close);}
                     ui.label(&self.status);
                 });});
