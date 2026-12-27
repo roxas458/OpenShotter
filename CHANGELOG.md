@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.4 — Unreleased
+
+- Prevent duplicate tray and capture instances using Windows mutexes.
+- Prevent multiple settings dialogs from the tray.
+- Restrict selection to the primary mouse button and disable editing during export.
+- Avoid an extra full-frame allocation on single-monitor capture.
+- Reject inconsistent monitor dimensions instead of silently producing incomplete screenshots.
+- Correct CPU profiling units and report system-wide CPU percentage separately.
+- Remove deselected installer shortcuts during upgrades and include the license.
+
+Windows build and interactive regression testing pending.
+
 ## 0.1.3 — Windows distribution and performance
 
 - Windows x64 installer and portable ZIP packaging.
