@@ -1,5 +1,5 @@
 #define AppName "OpenShotter"
-#define AppVersion "0.1.3"
+#define AppVersion "0.1.4"
 #define AppPublisher "OpenShotter contributors"
 #define AppExeName "openshotter.exe"
 
@@ -27,7 +27,12 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Name: "startup"; Description: "Start OpenShotter when I sign in to Windows"; GroupDescription: "Windows startup:"; Flags: unchecked
 
 [Files]
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\target\x86_64-pc-windows-msvc\release\openshotter.exe"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+Type: files; Name: "{userstartup}\OpenShotter.lnk"; Tasks: not startup
+Type: files; Name: "{autodesktop}\OpenShotter.lnk"; Tasks: not desktopicon
 
 [Icons]
 Name: "{group}\OpenShotter"; Filename: "{app}\{#AppExeName}"
