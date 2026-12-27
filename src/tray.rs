@@ -1,6 +1,6 @@
 use std::process::{Child, Command};
 use tray_icon::{TrayIconBuilder, Icon, menu::{Menu, MenuItem, MenuEvent}};
-use windows_sys::Win32::UI::{WindowsAndMessaging::{GetMessageW, TranslateMessage, DispatchMessageW, MSG, WM_HOTKEY}, Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_NOREPEAT, VK_SNAPSHOT}};
+use windows_sys::Win32::UI::{WindowsAndMessaging::{GetMessageW, TranslateMessage, DispatchMessageW, PostThreadMessageW, MSG, WM_HOTKEY, WM_APP}, Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_NOREPEAT, VK_SNAPSHOT}};
 
 struct Hotkey;
 impl Drop for Hotkey {
@@ -43,6 +43,15 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let registered = unsafe { RegisterHotKey(std::ptr::null_mut(),1,MOD_NOREPEAT,VK_SNAPSHOT as u32) } != 0;
     let _hotkey = registered.then(|| Hotkey);
     if !registered { crate::platform::show_error("Print Screen is unavailable. Use the tray menu or disable the conflicting screenshot shortcut."); }
+    // Wake the blocking message loop even when a menu event is delivered
+    // inside a nested native menu loop.
+    let thread_id = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+    let (menu_tx, menu_rx) = std::sync::mpsc::channel();
+    MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        if menu_tx.send(event).is_ok() {
+            unsafe { PostThreadMessageW(thread_id, WM_APP + 1, 0, 0); }
+        }
+    }));
     let mut child = None;
     let mut settings_child: Option<Child> = None;
     'event_loop: loop {
@@ -55,7 +64,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             unsafe { TranslateMessage(&msg); DispatchMessageW(&msg); }
         }
-        while let Ok(event) = MenuEvent::receiver().try_recv() {
+        while let Ok(event) = menu_rx.try_recv() {
             if event.id == *exit.id() { break 'event_loop; }
             if event.id == *settings.id() {
                 launch(&mut settings_child, "--settings");
