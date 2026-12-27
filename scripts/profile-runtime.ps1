@@ -1,9 +1,16 @@
 param(
     [ValidateRange(1, 86400)][int]$Seconds = 300,
-    [string]$ProcessName = "openshotter"
+    [string]$ProcessName = "openshotter",
+    [int]$ProcessId = 0
 )
 $ErrorActionPreference = "Stop"
-$p = Get-Process -Name $ProcessName -ErrorAction Stop | Select-Object -First 1
+if ($ProcessId -gt 0) {
+    $p = Get-Process -Id $ProcessId -ErrorAction Stop
+} else {
+    $matches = @(Get-Process -Name $ProcessName -ErrorAction Stop)
+    if ($matches.Count -ne 1) { throw "Multiple instances found. Specify -ProcessId explicitly." }
+    $p = $matches[0]
+}
 $cpuStart = $p.CPU
 $wall = [Diagnostics.Stopwatch]::StartNew()
 $peak = $p.WorkingSet64
@@ -24,6 +31,7 @@ $cores = [Environment]::ProcessorCount
 $cpuPercent = 100.0 * $cpuSeconds / $wall.Elapsed.TotalSeconds
 [pscustomobject]@{
     Process = $p.ProcessName
+    ProcessId = $p.Id
     DurationSeconds = [Math]::Round($wall.Elapsed.TotalSeconds, 1)
     AverageCpuPercentOfOneCore = [Math]::Round($cpuPercent, 3)
     AverageCpuPercentOfSystem = [Math]::Round(($cpuPercent / $cores), 3)
