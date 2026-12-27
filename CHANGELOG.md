@@ -35,6 +35,10 @@
 - Handle selected-region allocation failures without aborting.
 - Prioritize cancellation over export shortcuts in the same frame.
 
+- Wake the native tray message loop explicitly when menu events arrive.
+- Avoid starting exports after an OS window-close request.
+- Truncate long status labels with a tooltip and use nearest-neighbor screenshot preview filtering.
+
 Windows build and interactive regression testing pending.
 
 ## 0.1.3 — Windows distribution and performance
