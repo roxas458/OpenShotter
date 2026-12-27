@@ -31,7 +31,16 @@ Run the app in the system tray, then from PowerShell:
 .\scripts\profile-runtime.ps1 -Seconds 300
 ```
 
-The report shows process Working Set and average CPU usage normalized to one logical core. Close other OpenShotter instances first so the script measures the intended process.
+The report shows process Working Set and average CPU usage both per logical core and across the system. Close other OpenShotter instances first so the script measures the intended process.
+
+## Additional 0.1.4 regression checks
+
+- Launch the tray executable twice; only one tray instance should remain.
+- Open settings repeatedly, change the destination, and verify it persists after restart.
+- Verify right-button dragging does not select a region.
+- Try Alt+F4 during a large PNG export; the window should remain until the operation completes.
+- Save the same region repeatedly and verify no previous file is overwritten.
+- Upgrade from 0.1.3 with optional shortcuts deselected; verify shortcut removal.
 
 ## Repeated capture / leak check
 
